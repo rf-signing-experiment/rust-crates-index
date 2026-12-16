@@ -165,8 +165,21 @@ pub struct SparseIndex {
 /// The sparse index implementation.
 pub mod sparse;
 /// The matching `http` types for use in the [`sparse`] API.
-#[cfg(feature = "sparse")]
+#[cfg(any(feature = "sparse", feature = "merkle"))]
 pub use http;
+
+#[cfg(feature = "merkle")]
+#[allow(missing_docs)]
+pub struct MerkleIndex {
+    store: merkle_store::MerkleStore<merkle::Reader>,
+    config: Option<IndexConfig>,
+    version: Option<u64>,
+    verified: bool,
+}
+
+#[cfg(feature = "merkle")]
+#[allow(missing_docs)]
+pub mod merkle;
 
 mod names;
 pub use names::Names;

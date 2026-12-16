@@ -2,6 +2,8 @@ mod git;
 mod config;
 mod names;
 mod sparse_index;
+#[cfg(feature = "merkle")]
+mod merkle;
 mod error {
     #[test]
     fn error_is_send() {

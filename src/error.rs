@@ -27,6 +27,43 @@ pub enum Error {
     Json(#[from] SerdeJsonError),
     #[error(transparent)]
     Toml(#[from] TomlDeError),
+    #[error(transparent)]
+    #[cfg(feature = "merkle")]
+    Merkle(#[from] MerkleError),
+}
+
+#[derive(Debug, thiserror::Error)]
+#[allow(missing_docs)]
+#[cfg(feature = "merkle")]
+pub enum MerkleError {
+    #[error("failed to read `{location}`: {source}")]
+    Io {
+        location: String,
+        source: crate::merkle::FetchError,
+    },
+    #[error("`{0}` was not found")]
+    NotFound(String),
+    #[error("{0}")]
+    Store(merkle_store::Error<crate::merkle::FetchError>),
+    #[error("TUF update failed: {0}")]
+    Tuf(#[from] tuffet::Error),
+    #[error("config.json failed verification: {0}")]
+    Verification(String),
+    #[error("`{0}` is not a writable merkle store")]
+    NotWritable(String),
+}
+
+#[cfg(feature = "merkle")]
+impl From<merkle_store::Error<crate::merkle::FetchError>> for Error {
+    fn from(err: merkle_store::Error<crate::merkle::FetchError>) -> Self {
+        Error::Merkle(match err {
+            merkle_store::Error::Backend(backend) => match backend.downcast::<MerkleError>() {
+                Ok(inner) => *inner,
+                Err(backend) => MerkleError::Store(merkle_store::Error::Backend(backend)),
+            },
+            err => MerkleError::Store(err),
+        })
+    }
 }
 
 /// Any error produced by `gix` or the `gix-*` family of crates.
